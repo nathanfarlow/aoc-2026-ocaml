@@ -11,7 +11,7 @@ let go compare =
 ;;
 
 let compare = Comparable.lift ~f:List.length Int.compare
-let part1 = go (compare |> Comparable.reverse)
+let part1 = go (Comparable.reverse compare)
 let part2 = go compare
 
 let parse =
