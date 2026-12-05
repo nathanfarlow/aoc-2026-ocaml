@@ -9,11 +9,11 @@ let with_set f =
 
 let part1 input =
   with_set (fun set ->
-    let input = Sequence.of_list input in
-    Sequence.(
-      cartesian_product input input
-      |> cartesian_product input
-      |> Sequence.iter ~f:(fun (a, (b, c)) -> Hash_set.add set (c (b (a 0))))))
+    let open Sequence in
+    let input = of_list input in
+    cartesian_product input input
+    |> cartesian_product input
+    |> iter ~f:(fun (a, (b, c)) -> Hash_set.add set (c (b (a 0)))))
 ;;
 
 let part2 input =
