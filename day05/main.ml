@@ -8,18 +8,20 @@ let with_set f =
 ;;
 
 let part1 input =
-  let input = Sequence.of_list input in
-  let combos = Sequence.(cartesian_product input input |> cartesian_product input) in
-  with_set (fun all ->
-    Sequence.iter combos ~f:(fun (a, (b, c)) -> a 0 |> b |> c |> Hash_set.add all))
+  with_set (fun set ->
+    let input = Sequence.of_list input in
+    Sequence.(
+      cartesian_product input input
+      |> cartesian_product input
+      |> Sequence.iter ~f:(fun (a, (b, c)) -> Hash_set.add set (c (b (a 0))))))
 ;;
 
 let part2 input =
-  with_set (fun all ->
+  with_set (fun set ->
     let rec dfs value =
-      if not (Hash_set.mem all value)
+      if not (Hash_set.mem set value)
       then (
-        Hash_set.add all value;
+        Hash_set.add set value;
         List.iter input ~f:(fun instruction ->
           let value = instruction value in
           if value < 10000 then dfs value))
@@ -34,14 +36,13 @@ let parse =
   let append =
     in_brackets integer >>| fun x value -> lift3 value x 0 (fun value x _ -> value ^ x)
   in
-  let multiply = in_brackets (char '*' *> integer) >>| Fn.flip ( * ) in
+  let multiply = in_brackets (char '*' *> integer) >>| ( * ) in
   let divide = in_brackets (char '/' *> integer) >>| Fn.flip ( / ) in
   let replace =
     let inside = lift2 Tuple2.create (integer <* string "->") integer in
-    in_brackets inside
-    >>| fun (from, to_) value ->
-    lift3 value from to_ (fun value pattern with_ ->
-      String.substr_replace_all value ~pattern ~with_)
+    map (in_brackets inside) ~f:(fun (from, to_) value ->
+      lift3 value from to_ (fun value pattern with_ ->
+        String.substr_replace_all value ~pattern ~with_))
   in
   let octal = string "[oct]" *> return (sprintf "%o" >> Int.of_string) in
   let backspace = string "[bksp]" *> return (Fn.flip ( / ) 10) in
