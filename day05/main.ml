@@ -12,16 +12,15 @@ type instruction =
 [@@deriving sexp_of, variants]
 
 let apply instruction value =
+  let lift3 a b c f = Int.(of_string (f (to_string a) (to_string b) (to_string c))) in
   match instruction with
   | Id -> value
-  | Append x -> Int.(of_string (to_string value ^ to_string x))
+  | Append x -> lift3 value x 0 (fun value x _ -> value ^ x)
   | Multiply x -> value * x
   | Divide x -> value / x
   | Replace (from, to_) ->
-    let value = Int.to_string value in
-    let from = Int.to_string from in
-    let to_ = Int.to_string to_ in
-    String.substr_replace_all value ~pattern:from ~with_:to_ |> Int.of_string
+    lift3 value from to_ (fun value pattern with_ ->
+      String.substr_replace_all value ~pattern ~with_)
   | Octal -> sprintf "%o" value |> Int.of_string
   | Backspace -> value / 10
 ;;
@@ -37,7 +36,22 @@ let part1 input =
   Hash_set.sum (module Int) all ~f:Fn.id |> print_int
 ;;
 
-let part2 _ = failwith ""
+let part2 input =
+  let choices = Id :: input in
+  let all = Hash_set.create (module Int) in
+  let rec dfs value =
+    match Hash_set.mem all value with
+    | true -> ()
+    | false ->
+      Hash_set.add all value;
+      List.iter choices ~f:(fun instruction ->
+        match apply instruction value with
+        | value when value < 10000 -> dfs value
+        | _ -> ())
+  in
+  dfs 0;
+  Hash_set.sum (module Int) all ~f:Fn.id |> print_int
+;;
 
 let parse =
   let open Angstrom in
