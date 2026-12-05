@@ -123,6 +123,28 @@ let%expect_test "all_pairs" =
   [%expect {| () |}]
 ;;
 
+let prefixes l =
+  let open Sequence in
+  fold l ~init:(empty, empty) ~f:(fun (current_prefix, all_prefixes) x ->
+    let current_prefix = append current_prefix (singleton x) in
+    let all_prefixes = append all_prefixes (singleton current_prefix) in
+    current_prefix, all_prefixes)
+  |> snd
+;;
+
+let%expect_test "prefixes" =
+  let print = [%sexp_of: string Sequence.t Sequence.t] >> print_s in
+  let prefixes = Sequence.of_list >> prefixes in
+  prefixes [ "a"; "b"; "c" ] |> print;
+  [%expect {| ((a) (a b) (a b c)) |}];
+  prefixes [ "a"; "b" ] |> print;
+  [%expect {| ((a) (a b)) |}];
+  prefixes [ "a" ] |> print;
+  [%expect {| ((a)) |}];
+  prefixes [] |> print;
+  [%expect {| () |}]
+;;
+
 let run_with_input_file ~part1 ~part2 ~parse =
   Command.basic
     ~summary:"Advent of code"
