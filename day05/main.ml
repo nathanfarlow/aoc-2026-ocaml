@@ -31,18 +31,16 @@ let part2 input =
 
 let parse =
   let open Angstrom in
-  let lift3 a b c f = Int.(of_string (f (to_string a) (to_string b) (to_string c))) in
+  let lift3 a b c ~f = Int.(of_string (f (to_string a) (to_string b) (to_string c))) in
   let in_brackets f = char '[' *> f <* char ']' in
-  let append =
-    in_brackets integer >>| fun x value -> lift3 value x 0 (fun value x _ -> value ^ x)
-  in
+  let append = in_brackets integer >>| lift3 0 ~f:(fun _ x value -> value ^ x) in
   let multiply = in_brackets (char '*' *> integer) >>| ( * ) in
   let divide = in_brackets (char '/' *> integer) >>| Fn.flip ( / ) in
   let replace =
-    let inside = lift2 Tuple2.create (integer <* string "->") integer in
-    map (in_brackets inside) ~f:(fun (from, to_) value ->
-      lift3 value from to_ (fun value pattern with_ ->
-        String.substr_replace_all value ~pattern ~with_))
+    in_brackets (lift2 Tuple2.create (integer <* string "->") integer)
+    >>| fun (from, to_) ->
+    lift3 from to_ ~f:(fun pattern with_ value ->
+      String.substr_replace_all value ~pattern ~with_)
   in
   let octal = string "[oct]" *> return (sprintf "%o" >> Int.of_string) in
   let backspace = string "[bksp]" *> return (Fn.flip ( / ) 10) in
