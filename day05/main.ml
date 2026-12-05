@@ -7,23 +7,23 @@ let with_set f =
   Hash_set.sum (module Int) set ~f:Fn.id |> print_int
 ;;
 
-let part1 input =
+let part1 buttons =
   with_set (fun set ->
     let open Sequence in
-    let input = of_list input in
-    cartesian_product input input
-    |> cartesian_product input
+    let buttons = of_list buttons in
+    cartesian_product buttons buttons
+    |> cartesian_product buttons
     |> iter ~f:(fun (a, (b, c)) -> Hash_set.add set (c (b (a 0)))))
 ;;
 
-let part2 input =
+let part2 buttons =
   with_set (fun set ->
     let rec dfs value =
       if not (Hash_set.mem set value)
       then (
         Hash_set.add set value;
-        List.iter input ~f:(fun instruction ->
-          let value = instruction value in
+        List.iter buttons ~f:(fun button ->
+          let value = button value in
           if value < 10000 then dfs value))
     in
     dfs 0)
