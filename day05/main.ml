@@ -9,7 +9,7 @@ type instruction =
   | Replace of (int * int)
   | Octal
   | Backspace
-[@@deriving sexp_of, variants]
+[@@deriving variants]
 
 let apply instruction value =
   let lift3 a b c f = Int.(of_string (f (to_string a) (to_string b) (to_string c))) in
@@ -25,32 +25,31 @@ let apply instruction value =
   | Backspace -> value / 10
 ;;
 
+let with_set f =
+  let set = Hash_set.create (module Int) in
+  f set;
+  Hash_set.sum (module Int) set ~f:Fn.id |> print_int
+;;
+
 let part1 input =
-  (* print_s [%message (input : instruction list)]; *)
-  let input = Sequence.of_list (Id :: input) in
+  let input = Sequence.of_list input in
   let combos = Sequence.(cartesian_product input input |> cartesian_product input) in
-  let all = Hash_set.create (module Int) in
-  Sequence.iter combos ~f:(fun (a, (b, c)) ->
-    let v = apply a 0 |> apply b |> apply c in
-    Hash_set.add all v);
-  Hash_set.sum (module Int) all ~f:Fn.id |> print_int
+  with_set (fun all ->
+    Sequence.iter combos ~f:(fun (a, (b, c)) ->
+      apply a 0 |> apply b |> apply c |> Hash_set.add all))
 ;;
 
 let part2 input =
-  let choices = Id :: input in
-  let all = Hash_set.create (module Int) in
-  let rec dfs value =
-    match Hash_set.mem all value with
-    | true -> ()
-    | false ->
-      Hash_set.add all value;
-      List.iter choices ~f:(fun instruction ->
-        match apply instruction value with
-        | value when value < 10000 -> dfs value
-        | _ -> ())
-  in
-  dfs 0;
-  Hash_set.sum (module Int) all ~f:Fn.id |> print_int
+  with_set (fun all ->
+    let rec dfs value =
+      if not (Hash_set.mem all value)
+      then (
+        Hash_set.add all value;
+        List.iter input ~f:(fun instruction ->
+          let value = apply instruction value in
+          if value < 10000 then dfs value))
+    in
+    dfs 0)
 ;;
 
 let parse =
@@ -68,6 +67,7 @@ let parse =
   [ append; multiply; divide; replace; octal; backspace ]
   |> List.reduce_exn ~f:( <|> )
   |> sep_by space
+  >>| List.cons Id
   |> exec_exn
 ;;
 
