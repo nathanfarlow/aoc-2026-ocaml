@@ -47,8 +47,8 @@ let parse =
   [ append; multiply; divide; replace; octal; backspace ]
   |> List.reduce_exn ~f:( <|> )
   |> sep_by space
-  >>| List.cons Fn.id
   |> exec_exn
+  >> List.cons Fn.id
 ;;
 
 let () = run_with_input_file ~part1 ~part2 ~parse
