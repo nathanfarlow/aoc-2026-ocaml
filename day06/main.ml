@@ -9,40 +9,31 @@ let part1 input =
       List.iter to_ ~f:(fun to_ -> Hashtbl.add_multi graph ~key:to_ ~data:[ from ]));
     Hashtbl.map graph ~f:List.concat
   in
-  let grid = Hashtbl.create (module Int) in
-  let rec fill to_place =
+  let rec fill grid to_place =
     match to_place with
-    | [] -> true
+    | [] -> Some grid
     | place_now :: to_place ->
       let neighbors = Hashtbl.find_exn graph place_now in
-      List.filter_map neighbors ~f:(Hashtbl.find grid)
+      List.filter_map neighbors ~f:(Map.find grid)
       |> List.map ~f:(Point.neighbors4 >> Set.of_list (module Point))
       |> List.reduce_exn ~f:Set.inter
       |> Set.to_list
-      |> List.filter ~f:(fun pos -> not (Hashtbl.exists grid ~f:(Point.equal pos)))
+      |> List.filter ~f:(fun pos -> not (Map.exists grid ~f:(Point.equal pos)))
       |> List.dedup_and_sort ~compare:Point.compare
-      |> List.exists ~f:(fun point_to_try ->
-        Hashtbl.set grid ~key:place_now ~data:point_to_try;
+      |> List.find_map ~f:(fun point_to_try ->
+        let grid = Map.set grid ~key:place_now ~data:point_to_try in
         let newly_need_to_place =
           List.filter neighbors ~f:(fun neighbor_id ->
             not
-              (Hashtbl.mem grid neighbor_id
-               || List.mem to_place neighbor_id ~equal:Int.equal))
+              (Map.mem grid neighbor_id || List.mem to_place neighbor_id ~equal:Int.equal))
         in
-        match fill (to_place @ newly_need_to_place) with
-        | true -> true
-        | false ->
-          Hashtbl.remove grid place_now;
-          false)
+        fill grid (to_place @ newly_need_to_place))
   in
   let x, neighbors = Hashtbl.to_alist graph |> List.hd_exn in
-  Hashtbl.set grid ~key:x ~data:(0, 0);
-  let _ = fill neighbors in
+  let grid = Map.singleton (module Int) x (0, 0) in
+  let grid = fill grid neighbors |> Option.value_exn in
   let min f =
-    Hashtbl.data grid
-    |> List.map ~f
-    |> List.min_elt ~compare:Int.compare
-    |> Option.value_exn
+    Map.data grid |> List.map ~f |> List.min_elt ~compare:Int.compare |> Option.value_exn
   in
   let min_x = min snd in
   let max_x = min (snd >> Int.neg) |> Int.neg in
@@ -55,9 +46,9 @@ let part1 input =
   let h = max_y - min_y in
   let w = max_x - min_x in
   (* print_s [%message (g : int Grid.t)]; *)
-  let grid = Hashtbl.map grid ~f:(fun p -> Point.O.(p - (min_y, min_x))) in
+  let grid = Map.map grid ~f:(fun p -> Point.O.(p - (min_y, min_x))) in
   (* print_s [%message (grid : (int, Point.t) Hashtbl.t)]; *)
-  Hashtbl.to_alist grid
+  Map.to_alist grid
   |> List.find_exn ~f:(fun (_, p) -> Point.equal p (h / 2, w / 2))
   |> fst
   |> print_int;
