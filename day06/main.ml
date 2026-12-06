@@ -1,67 +1,64 @@
 open! Core
 open! Common
 
-let place graph grid to_place id pos =
+let place graph (placed, to_place) (id, pos) =
   let neighbors = Hashtbl.find_exn graph id in
-  let grid = Map.set grid ~key:id ~data:pos in
+  let placed = Map.set placed ~key:id ~data:pos in
   let to_place =
     to_place
     @ List.filter neighbors ~f:(fun id ->
-      not (Map.mem grid id || List.mem to_place id ~equal:Int.equal))
+      not (Map.mem placed id || List.mem to_place id ~equal:Int.equal))
   in
-  grid, to_place
+  placed, to_place
 ;;
 
-let rec fill graph grid to_place =
+let rec solve graph (placed, to_place) =
   match to_place with
-  | [] -> Some grid
+  | [] -> Some placed
   | place_now :: to_place ->
     let neighbors = Hashtbl.find_exn graph place_now in
-    List.filter_map neighbors ~f:(Map.find grid)
+    List.filter_map neighbors ~f:(Map.find placed)
     |> List.map ~f:(Point.neighbors4 >> Set.of_list (module Point))
     |> List.reduce_exn ~f:Set.inter
     |> Set.to_list
-    |> List.filter ~f:(fun pos -> not (Map.exists grid ~f:(Point.equal pos)))
+    |> List.filter ~f:(fun pos -> not (Map.exists placed ~f:(Point.equal pos)))
     |> List.dedup_and_sort ~compare:Point.compare
     |> List.find_map ~f:(fun point_to_try ->
-      let grid, to_place = place graph grid to_place place_now point_to_try in
-      fill graph grid to_place)
+      let placed, to_place = place graph (placed, to_place) (place_now, point_to_try) in
+      solve graph (placed, to_place))
 ;;
 
 let part1 graph =
-  let grid, to_place =
+  let solved =
     place
       graph
-      (Map.empty (module Int))
-      []
-      (Hashtbl.choose graph |> Option.value_exn |> fst)
-      (0, 0)
+      (Map.empty (module Int), [])
+      (Hashtbl.choose graph |> Option.value_exn |> fst, (0, 0))
+    |> solve graph
+    |> Option.value_exn
   in
-  let grid = fill graph grid to_place |> Option.value_exn in
   let center =
     let top_left =
-      Map.data grid
+      Map.data solved
       |> List.min_elt ~compare:(Comparable.lift Int.compare ~f:(fun (y, x) -> y + x))
       |> Option.value_exn
     in
     let half_side_len = Float.(sqrt (of_int (Hashtbl.length graph)) |> to_int) / 2 in
     Point.O.(top_left + (half_side_len, half_side_len))
   in
-  Map.to_alist grid
+  Map.to_alist solved
   |> List.map ~f:Tuple2.swap
   |> (Fn.flip (List.Assoc.find_exn ~equal:Point.equal)) center
   |> print_int
 ;;
 
 let part2 graph =
-  let grid, to_place =
-    [ 1, (47, 30); 2, (29, 59); 3, (56, 35) ]
-    |> List.fold
-         ~init:(Map.empty (module Int), [])
-         ~f:(fun (grid, to_place) (id, pos) -> place graph grid to_place id pos)
-  in
-  let k = fill graph grid to_place |> Option.value_exn in
-  Map.find_exn k 2026 |> [%sexp_of: Point.t] |> print_s
+  [ 1, (47, 30); 2, (29, 59); 3, (56, 35) ]
+  |> List.fold ~init:(Map.empty (module Int), []) ~f:(place graph)
+  |> solve graph
+  |> Option.value_exn
+  |> Fn.flip Map.find_exn 2026
+  |> fun (y, x) -> printf "%d,%d" y x
 ;;
 
 let parse =
