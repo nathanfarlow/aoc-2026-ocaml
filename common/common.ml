@@ -145,6 +145,31 @@ let%expect_test "prefixes" =
   [%expect {| () |}]
 ;;
 
+let rec permutations xs =
+  let open Sequence in
+  match is_empty xs with
+  | true -> return empty
+  | false ->
+    concat_mapi xs ~f:(fun index x ->
+      filteri xs ~f:(fun i _ -> i <> index)
+      |> permutations
+      |> map ~f:(append @@ singleton x))
+;;
+
+let%expect_test "permutations" =
+  let test =
+    Sequence.of_list >> permutations >> [%sexp_of: int Sequence.t Sequence.t] >> print_s
+  in
+  test [];
+  [%expect {| (()) |}];
+  test [ 1 ];
+  [%expect {| ((1)) |}];
+  test [ 1; 2 ];
+  [%expect {| ((1 2) (2 1)) |}];
+  test [ 1; 2; 3 ];
+  [%expect {| ((1 2 3) (1 3 2) (2 1 3) (2 3 1) (3 1 2) (3 2 1)) |}]
+;;
+
 let run_with_input_file ~part1 ~part2 ~parse =
   Command.basic
     ~summary:"Advent of code"

@@ -59,6 +59,7 @@ val all_pairs : 'a list -> ('a * 'a) Sequence.t
 val zip_next : 'a list -> ('a * 'a) list
 
 val prefixes : 'a Sequence.t -> 'a Sequence.t Sequence.t
+val permutations : 'a Sequence.t -> 'a Sequence.t Sequence.t
 val sum : f:('a -> int) -> 'a list -> int
 val print_int : int -> unit
 
