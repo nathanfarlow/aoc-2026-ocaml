@@ -11,40 +11,25 @@ let part1 input =
   in
   let grid = Hashtbl.create (module Int) in
   let rec fill to_place =
-    (* print_s [%message (List.length to_place : int)]; *)
     match to_place with
     | [] -> true
     | place_now :: to_place ->
       let neighbors = Hashtbl.find_exn graph place_now in
-      let (placed_neighbors : Point.t list) =
-        List.filter_map neighbors ~f:(Hashtbl.find grid)
-      in
-      let all_positions =
-        List.map placed_neighbors ~f:(fun neighbor ->
-          let around = Point.neighbors4 neighbor in
-          Set.of_list (module Point) around)
-        |> function
-        | [] -> []
-        | x :: xs -> List.fold xs ~init:x ~f:Set.inter |> Set.to_list
-      in
-      let is_filled pos = Hashtbl.exists grid ~f:(Point.equal pos) in
-      let legal_positions =
-        List.filter all_positions ~f:(Fn.non is_filled)
-        |> List.dedup_and_sort ~compare:Point.compare
-      in
-      List.exists legal_positions ~f:(fun point_to_place ->
-        Hashtbl.set grid ~key:place_now ~data:point_to_place;
-        let need_to_place =
-          List.filter_map neighbors ~f:(fun neighbor_id ->
-            match
-              Hashtbl.mem grid neighbor_id
-              || List.mem to_place neighbor_id ~equal:Int.equal
-            with
-            | true -> None
-            | false -> Some neighbor_id)
+      List.filter_map neighbors ~f:(Hashtbl.find grid)
+      |> List.map ~f:(Point.neighbors4 >> Set.of_list (module Point))
+      |> List.reduce_exn ~f:Set.inter
+      |> Set.to_list
+      |> List.filter ~f:(fun pos -> not (Hashtbl.exists grid ~f:(Point.equal pos)))
+      |> List.dedup_and_sort ~compare:Point.compare
+      |> List.exists ~f:(fun point_to_try ->
+        Hashtbl.set grid ~key:place_now ~data:point_to_try;
+        let newly_need_to_place =
+          List.filter neighbors ~f:(fun neighbor_id ->
+            not
+              (Hashtbl.mem grid neighbor_id
+               || List.mem to_place neighbor_id ~equal:Int.equal))
         in
-        let to_place = to_place @ need_to_place in
-        match fill to_place with
+        match fill (to_place @ newly_need_to_place) with
         | true -> true
         | false ->
           Hashtbl.remove grid place_now;
