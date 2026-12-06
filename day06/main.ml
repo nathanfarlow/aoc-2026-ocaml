@@ -2,12 +2,12 @@ open! Core
 open! Common
 
 let place graph (placed, to_place) (id, pos) =
-  let neighbors = Hashtbl.find_exn graph id in
   let placed = Map.set placed ~key:id ~data:pos in
   let to_place =
     to_place
-    @ List.filter neighbors ~f:(fun id ->
-      not (Map.mem placed id || List.mem to_place id ~equal:Int.equal))
+    @ (Hashtbl.find_exn graph id
+       |> List.filter ~f:(fun id ->
+         not (Map.mem placed id || List.mem to_place id ~equal:Int.equal)))
   in
   placed, to_place
 ;;
