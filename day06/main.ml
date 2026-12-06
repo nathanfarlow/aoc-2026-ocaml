@@ -53,7 +53,16 @@ let part1 graph =
   |> print_int
 ;;
 
-let part2 _input = failwith ""
+let part2 graph =
+  let grid, to_place =
+    [ 1, (47, 30); 2, (29, 59); 3, (56, 35) ]
+    |> List.fold
+         ~init:(Map.empty (module Int), [])
+         ~f:(fun (grid, to_place) (id, pos) -> place graph grid to_place id pos)
+  in
+  let k = fill graph grid to_place |> Option.value_exn in
+  Map.find_exn k 2026 |> [%sexp_of: Point.t] |> print_s
+;;
 
 let parse =
   let open Angstrom in
