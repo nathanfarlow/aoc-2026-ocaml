@@ -24,8 +24,7 @@ let rec solve graph (placed, to_place) =
     |> List.filter ~f:(fun pos -> not (Map.exists placed ~f:(Point.equal pos)))
     |> List.dedup_and_sort ~compare:Point.compare
     |> List.find_map ~f:(fun point_to_try ->
-      let placed, to_place = place graph (placed, to_place) (place_now, point_to_try) in
-      solve graph (placed, to_place))
+      place graph (placed, to_place) (place_now, point_to_try) |> solve graph)
 ;;
 
 let part1 graph =
