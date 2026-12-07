@@ -15,18 +15,21 @@ module Angstrom : sig
   include module type of Angstrom with type 'a t = 'a Angstrom.t
   include module type of Angstrom.Let_syntax
 
-  (** Space or tab *)
-  val space : unit t
+  (** Skip space or tab. May not advance at all. *)
+  val skip_space : unit t
 
   (** 0 through 9 *)
   val digit : int t
 
   val integer : int t
+
+  (* TODO: this should return a (string * 'a) t, or else it shouldn't consume 'a
+     t when done. *)
   val take_till_p : 'a t -> string t
   val skip_till_p : 'a t -> 'a t
 
-  (** Skips [Char.is_whitespace] *)
-  val space_or_line : unit t
+  (** Skips [Char.is_whitespace]. May not advance at all. *)
+  val skip_space_or_line : unit t
 
   val many_lines_of : ?trim:bool -> 'a t -> 'a list t
   val exec_exn : ?trim:bool -> ?consume:Consume.t -> 'a t -> string -> 'a

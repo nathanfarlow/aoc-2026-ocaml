@@ -15,21 +15,22 @@ module Angstrom = struct
   include Angstrom
   include Angstrom.Let_syntax
 
-  let space =
+  let skip_space =
     skip_while (function
       | ' ' | '\t' -> true
       | _ -> false)
   ;;
 
   let integer =
-    let%bind mul = option 1 (char '-' >>| fun _ -> -1) in
-    take_while1 Char.is_digit >>| Int.of_string >>| ( * ) mul
+    let%bind prefix = string "-" <|> string "+" <|> return "" in
+    let%map digits = take_while1 Char.is_digit in
+    Int.of_string (prefix ^ digits)
   ;;
 
-  let space_or_line = skip_while Char.is_whitespace
+  let skip_space_or_line = skip_while Char.is_whitespace
 
   let many_lines_of ?(trim = true) p =
-    let p = if trim then space *> p <* space else p in
+    let p = if trim then skip_space *> p <* skip_space else p in
     sep_by end_of_line p <* (end_of_line <|> return ())
   ;;
 

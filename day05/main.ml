@@ -46,7 +46,7 @@ let parse =
   let backspace = string "[bksp]" *> return (Fn.flip ( / ) 10) in
   [ append; multiply; divide; replace; octal; backspace ]
   |> List.reduce_exn ~f:( <|> )
-  |> sep_by space
+  |> sep_by skip_space
   |> exec_exn
   >> List.cons Fn.id
 ;;
