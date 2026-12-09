@@ -7,6 +7,7 @@ module O = struct
   let ( + ) = lift ( + )
   let ( - ) = lift ( - )
   let ( * ) = lift ( * )
+  let ( / ) = lift ( / )
 end
 
 include Tuple.Comparable (Int) (Int)
