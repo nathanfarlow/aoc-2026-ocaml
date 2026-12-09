@@ -12,9 +12,7 @@ let rec find seed i =
 ;;
 
 let part1 (seed, start, length) =
-  List.range (start - 1) (start + length - 1)
-  |> List.map ~f:(find seed)
-  |> List.iter ~f:(printf "%c");
+  List.range (start - 1) (start + length - 1) |> List.iter ~f:(find seed >> printf "%c");
   print_endline ""
 ;;
 
